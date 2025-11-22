@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Which Shakespeare Character Are You?</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1d2a4d 0, #020617 55%, #000 100%);
+      color: #e5e7eb;
+      line-height: 1.6;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 760px;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.95);
+      border-radius: 1.5rem;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      padding: 2rem 1.5rem 2.5rem;
+      box-shadow: 0 22px 45px rgba(0, 0, 0, 0.8);
+      position: relative;
+      overflow: hidden;
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: clamp(1.8rem, 4vw, 2.4rem);
+      margin-bottom: 0.3rem;
+    }
+    .subtitle {
+      font-size: 0.9rem;
+      opacity: 0.8;
+      margin-bottom: 1.5rem;
+    }
+
+    /* 顶部控制区：语言切换 + 音乐按钮 */
+    .top-controls {
+      position: absolute;
+      right: 1.5rem;
+      top: 1.5rem;
+      display: flex;
+      gap: 0.5rem;
+      z-index: 10;
+    }
+    .pill-btn {
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.7);
+      background: rgba(15,23,42,0.9);
+      padding: 0.35rem 0.75rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      color: #e5e7eb;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .pill-btn span {
+      opacity: 0.85;
+    }
+    .pill-btn:hover {
+      border-color: #38bdf8;
+    }
+    .pill-btn-active {
+      background: #38bdf8;
+      color: #0f172a;
+      border-color: #38bdf8;
+    }
+
+    /* 屏幕切换淡入动画 */
+    .screen {
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .screen.active {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    /* 开始界面 */
+    .start-intro {
+      margin-top: 2.5rem;
+      font-size: 0.95rem;
+      opacity: 0.9;
+    }
+    .mode-group {
+      margin-top: 1.5rem;
+    }
+    .mode-title {
+      font-size: 0.95rem;
+      margin-bottom: 0.5rem;
+      opacity: 0.9;
+    }
+    .mode-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .mode-chip {
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.7);
+      padding: 0.4rem 0.9rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+    .mode-chip.active {
+      background: #38bdf8;
+      color: #0f172a;
+      border-color: #38bdf8;
+      opacity: 1;
+    }
+    .start-footer {
+      margin-top: 2rem;
+      font-size: 0.8rem;
+      opacity: 0.75;
+    }
+
+    .buttons {
+      margin-top: 1.8rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    button {
+      border: none;
+      padding: 0.7rem 1.4rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .btn-secondary {
+      background: transparent;
+      color: #e5e7eb;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+    }
+    .btn-secondary:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    .btn-primary {
+      background: #38bdf8;
+      color: #0f172a;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.05);
+    }
+
+    /* 问题界面 */
+    .question-counter {
+      font-size: 0.85rem;
+      opacity: 0.7;
+      margin-bottom: 0.5rem;
+    }
+    .question-text {
+      font-size: 1.05rem;
+      margin-bottom: 1rem;
+    }
+    .options {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .option-item {
+      margin-bottom: 0.55rem;
+    }
+    .option-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 0.9rem;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.15s, border-color 0.15s, transform 0.12s;
+    }
+    .option-label:hover {
+      background: rgba(30, 64, 175, 0.45);
+      border-color: #60a5fa;
+      transform: translateY(-1px);
+    }
+    .option-input {
+      margin-top: 0.15rem;
+      flex-shrink: 0;
+    }
+
+    /* 结果界面 */
+    .result-title-main {
+      margin-top: 0.2rem;
+      margin-bottom: 0.4rem;
+    }
+    .result-title {
+      font-size: 1.5rem;
+      margin-bottom: 0.25rem;
+    }
+    .result-tagline {
+      font-size: 0.95rem;
+      opacity: 0.85;
+      margin-bottom: 1rem;
+    }
+    .result-body {
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+    }
+    .result-note {
+      font-size: 0.75rem;
+      opacity: 0.7;
+    }
+
+    @media (max-width: 480px) {
+      .container { padding: 1.7rem 1.1rem 2rem; }
+      .top-controls { position: static; justify-content: flex-end; margin-bottom: 0.5rem; }
+      .buttons { flex-direction: column-reverse; align-items: stretch; }
+      button { width: 100%; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 顶部语言 / 音乐控制 -->
+    <div class="top-controls">
+      <button id="lang-toggle" class="pill-btn">
+        <span>中文</span>/<span>EN</span>
+      </button>
+      <button id="music-toggle" class="pill-btn">
+        <span>🎵</span><span id="music-label">BGM Off</span>
+      </button>
+    </div>
+
+    <!-- 背景音乐（放和 index.html 同目录的 bgm.mp3） -->
+    <audio id="bgm" src="bgm.mp3" loop></audio>
+
+    <!-- 开始界面 -->
+    <div id="start-screen" class="screen active">
+      <h1 id="title-start">Which Shakespeare Character Are You?</h1>
+      <div class="subtitle" id="subtitle-start">
+        通过几道轻松的小问题，看看你更像哪一位莎士比亚角色。
+      </div>
+
+      <div class="start-intro" id="start-intro">
+        你可以先选择希望测试覆盖的角色范围。悲剧角色的张力更强烈，
+        喜剧角色则偏日常与机智，“全部”则混合两种氛围。
+      </div>
+
+      <div class="mode-group">
+        <div class="mode-title" id="mode-title">测试范围：</div>
+        <div class="mode-options">
+          <div class="mode-chip active" data-mode="all" id="mode-all">全部角色</div>
+          <div class="mode-chip" data-mode="tragedy" id="mode-tragedy">悲剧角色</div>
+          <div class="mode-chip" data-mode="comedy" id="mode-comedy">喜剧角色</div>
+        </div>
+      </div>
+
+      <div class="buttons" style="margin-top: 2.2rem;">
+        <button class="btn-primary" id="start-btn">开始测试</button>
+      </div>
+
+      <div class="start-footer" id="start-footer">
+        提示：本测试为娱乐向角色映射，不进行任何严肃心理诊断。
+        建议边听点 BGM 边做题，会更有“戏剧感”。😉
+      </div>
+    </div>
+
+    <!-- 答题界面 -->
+    <div id="quiz-screen" class="screen">
+      <h1 id="title-quiz">Which Shakespeare Character Are You?</h1>
+      <div class="subtitle" id="subtitle-quiz">
+        按直觉作答，不必想太久。
+      </div>
+
+      <div class="question-counter" id="question-counter"></div>
+      <div class="question-text" id="question-text"></div>
+      <ul class="options" id="options-list"></ul>
+
+      <div class="buttons">
+        <button class="btn-secondary" id="prev-btn">上一题</button>
+        <button class="btn-primary" id="next-btn">下一题</button>
+      </div>
+    </div>
+
+    <!-- 结果界面 -->
+    <div id="result-screen" class="screen">
+      <h1 id="title-result-main">你的莎士比亚人格是：</h1>
+      <div class="result-title-main">
+        <div class="result-title" id="result-name"></div>
+        <div class="result-tagline" id="result-tagline"></div>
+      </div>
+      <div class="result-body" id="result-desc"></div>
+      <div class="result-note" id="result-note">
+        本测试纯属娱乐性质，不构成严肃心理测评。<br>
+        如果你对结果不服，欢迎再刷一遍。:）
+      </div>
+      <div class="buttons" style="margin-top: 2rem;">
+        <button class="btn-secondary" id="back-home-btn">返回首页</button>
+        <button class="btn-primary" id="restart-btn">重新测试</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ---------- 语言文本配置 ---------- */
+    let currentLang = "zh"; // "zh" or "en"
+    let currentMode = "all"; // "all" | "tragedy" | "comedy"
+
+    const texts = {
+      zh: {
+        title: "Which Shakespeare Character Are You?",
+        subtitleStart: "通过几道轻松的小问题，看看你更像哪一位莎士比亚角色。",
+        intro: "你可以先选择希望测试覆盖的角色范围。悲剧角色的张力更强烈，喜剧角色则偏日常与机智，“全部”则混合两种氛围。",
+        modeTitle: "测试范围：",
+        modeAll: "全部角色",
+        modeTragedy: "悲剧角色",
+        modeComedy: "喜剧角色",
+        startBtn: "开始测试",
+        startFooter: "提示：本测试为娱乐向角色映射，不进行任何严肃心理诊断。建议边听点 BGM 边做题，会更有“戏剧感”。😉",
+        quizSubtitle: "按直觉作答，不必想太久。",
+        prev: "上一题",
+        next: "下一题",
+        viewResult: "查看结果",
+        selectAlert: "先选一个选项再继续～",
+        resultMainTitle: "你的莎士比亚人格是：",
+        resultNote: "本测试纯属娱乐性质，不构成严肃心理测评。\n如果你对结果不服，欢迎再刷一遍。:）",
+        restart: "重新测试",
+        backHome: "返回首页",
+        questionCounter: (idx, total) => `第 ${idx} / ${total} 题`,
+      },
+      en: {
+        title: "Which Shakespeare Character Are You?",
+        subtitleStart: "A light-hearted quiz to see which Shakespearean character you resemble.",
+        intro: "Choose which kind of roles you want to include. Tragedy roles are intense and dramatic, comedies are witty and playful, and “All” mixes both flavors.",
+        modeTitle: "Scope of the test:",
+        modeAll: "All roles",
+        modeTragedy: "Tragedy roles only",
+        modeComedy: "Comedy roles only",
+        startBtn: "Start Quiz",
+        startFooter: "Note: This is an entertainment-only character mapping, not a psychological assessment. Put on some BGM and enjoy the drama. 😉",
+        quizSubtitle: "Answer by instinct; don’t overthink.",
+        prev: "Previous",
+        next: "Next",
+        viewResult: "View Result",
+        selectAlert: "Please select an option first.",
+        resultMainTitle: "Your Shakespearean persona is:",
+        resultNote: "This quiz is for fun only and is not a serious psychological test.\nIf you disagree with the result, you’re welcome to try again. :)",
+        restart: "Retake",
+        backHome: "Back to Home",
+        questionCounter: (idx, total) => `Question ${idx} of ${total}`,
+      },
+    };
+
+    /* ---------- 题目 & 结果（中英版本） ---------- */
+
+    const questionsByLang = {
+      zh: [
+        {
+          text: "遇到重要决策时，你最常见的状态是？",
+          options: [
+            { text: "反复权衡，脑内演出一整部独角戏后才做决定", type: "hamlet" },
+            { text: "一旦下定决心就会一条路走到黑", type: "macbeth" },
+            { text: "先观察局势，随机应变，边走边调", type: "viola" },
+            { text: "想办法把场子搞得轻松一点，再看情况决定", type: "falstaff" },
+          ],
+        },
+        {
+          text: "你对“命运”的看法更接近？",
+          options: [
+            { text: "命运是个谜团，我时常会怀疑一切的意义", type: "hamlet" },
+            { text: "命运是用来被改变的，只要够狠够坚持", type: "macbeth" },
+            { text: "命运给什么牌，我就尽力打出一个体面的结局", type: "viola" },
+            { text: "命运爱开玩笑，那我就比命运更会开玩笑", type: "falstaff" },
+          ],
+        },
+        {
+          text: "在一个新环境里，你通常会？",
+          options: [
+            { text: "先观察人心和权力结构，再决定要不要融入", type: "hamlet" },
+            { text: "主动出击，争取话语权和影响力", type: "macbeth" },
+            { text: "先融入边缘群体，小范围建立信任", type: "viola" },
+            { text: "用幽默打破陌生感，让大家先笑起来", type: "falstaff" },
+          ],
+        },
+        {
+          text: "别人最常吐槽你的一点可能是？",
+          options: [
+            { text: "想太多、犹豫太久，容易把自己绕晕", type: "hamlet" },
+            { text: "有时候太上头，不太听劝", type: "macbeth" },
+            { text: "总是替别人考虑，反而委屈了自己", type: "viola" },
+            { text: "有点“玩心太重”，不够严肃", type: "falstaff" },
+          ],
+        },
+        {
+          text: "你处理冲突的方式更像？",
+          options: [
+            { text: "先冷静分析动机和后果，再出手", type: "hamlet" },
+            { text: "直面冲突，必要时会升级战斗", type: "macbeth" },
+            { text: "尝试用身份转换、角色扮演式地化解矛盾", type: "viola" },
+            { text: "靠段子、玩笑和转移话题把气氛拉回来", type: "falstaff" },
+          ],
+        },
+        {
+          text: "如果你突然得到一份超出预期的权力或机会，你会？",
+          options: [
+            { text: "开始怀疑这是不是一个陷阱或考验", type: "hamlet" },
+            { text: "立刻想好一套利用它翻盘的计划", type: "macbeth" },
+            { text: "一边谨慎试水，一边看它能否保护他人", type: "viola" },
+            { text: "先庆祝一番，再慢慢想下一步怎么办", type: "falstaff" },
+          ],
+        },
+      ],
+      en: [
+        {
+          text: "When facing an important decision, you are most likely to:",
+          options: [
+            { text: "Overthink it and mentally rehearse a whole monologue first", type: "hamlet" },
+            { text: "Commit and go all-in once you’ve decided", type: "macbeth" },
+            { text: "Observe the situation and adapt as you go", type: "viola" },
+            { text: "Lighten the mood first, then decide as things unfold", type: "falstaff" },
+          ],
+        },
+        {
+          text: "Which statement about “fate” resonates more with you?",
+          options: [
+            { text: "Fate is a riddle; I often question the meaning of everything", type: "hamlet" },
+            { text: "Fate is meant to be changed if you’re determined enough", type: "macbeth" },
+            { text: "Whatever cards fate deals, I’ll try to play them with grace", type: "viola" },
+            { text: "Fate likes to joke, so I’ll joke back even harder", type: "falstaff" },
+          ],
+        },
+        {
+          text: "In a brand new environment, you usually:",
+          options: [
+            { text: "Study the power dynamics before deciding whether to blend in", type: "hamlet" },
+            { text: "Step up early and claim your influence", type: "macbeth" },
+            { text: "Quietly build trust with a small circle on the side", type: "viola" },
+            { text: "Use humor to break the ice and make people comfortable", type: "falstaff" },
+          ],
+        },
+        {
+          text: "What do people most often complain about you?",
+          options: [
+            { text: "You think too much and act too slowly", type: "hamlet" },
+            { text: "You can be impulsive and don’t always listen", type: "macbeth" },
+            { text: "You care too much about others and neglect yourself", type: "viola" },
+            { text: "You don’t seem serious enough and play around too much", type: "falstaff" },
+          ],
+        },
+        {
+          text: "How do you tend to handle conflicts?",
+          options: [
+            { text: "Analyze the motives and consequences before acting", type: "hamlet" },
+            { text: "Confront it head-on, even if it escalates", type: "macbeth" },
+            { text: "Defuse it through role-shifting and perspective-taking", type: "viola" },
+            { text: "Crack jokes and shift the mood to calm things down", type: "falstaff" },
+          ],
+        },
+        {
+          text: "If you suddenly gain unexpected power or opportunity, you would:",
+          options: [
+            { text: "Question if it’s a trap or some sort of test", type: "hamlet" },
+            { text: "Immediately plan how to use it to overturn the game", type: "macbeth" },
+            { text: "Test it carefully while seeing if it can protect others", type: "viola" },
+            { text: "Celebrate first, plan later", type: "falstaff" },
+          ],
+        },
+      ],
+    };
+
+    const resultProfilesByLang = {
+      zh: {
+        hamlet: {
+          name: "哈姆雷特（Hamlet）",
+          tagline: "过度清醒的理想主义者。",
+          desc: "你敏感、细腻、思辨能力强，很难对世界视而不见。你习惯把问题拆得很细，很怕草率做出错误选择，所以常常在行动之前已经把所有可能性在脑中排练一遍。你对真相、正义和自我诚实有强烈执念，这让你显得有点犹豫甚至“矫情”，但也正是你珍贵的地方——你从不轻易对自己说谎。",
+        },
+        macbeth: {
+          name: "麦克白（Macbeth）",
+          tagline: "被野心点燃的执行派。",
+          desc: "你有很强的行动力和目标驱动力，一旦认定了方向，就很难被动摇。你不太害怕压力，反而会在高压环境中爆发潜力。你清楚力量与代价总是绑在一起的，只是有时会忽略停下脚步回头看一眼自己走过的路。若能多一点自省、少一点内耗，你会是一个危险但极其高效的改变者。",
+        },
+        viola: {
+          name: "维奥拉（Viola，《第十二夜》）",
+          tagline: "温柔而机智的生存艺术家。",
+          desc: "你拥有很强的共情能力和适应能力，擅长在复杂局势中找到一条不那么伤人的路。你愿意为了照顾他人的情绪而做一些角色转换，哪怕有时会委屈自己。你心里有自己的秩序和原则，只是不爱高声宣告。你像一股柔软却持续的力量，悄悄地让局面往更温柔的方向偏转。",
+        },
+        falstaff: {
+          name: "福斯塔夫（Falstaff）",
+          tagline: "把人生当成一场大型即兴喜剧的人。",
+          desc: "你擅长用幽默和自嘲消解尴尬与严肃，把很多人不敢开口的真相用玩笑的方式讲出来。你不太相信所谓绝对的正经，反而更在意眼前的人是否活得开心一点。有人觉得你“玩世不恭”，但你比谁都清楚生活的沉重，只是选择用另一种方式与之对抗。你是宴席上最吵的那个人，也是散场后最清醒的那一个。",
+        },
+      },
+      en: {
+        hamlet: {
+          name: "Hamlet",
+          tagline: "A painfully lucid idealist.",
+          desc: "You are sensitive, analytical, and struggle to ignore the flaws of the world. You tend to dissect problems into tiny pieces and fear making the wrong move, so you rehearse possibilities in your head before acting. You care deeply about truth, justice, and being honest with yourself. This can make you seem hesitant or overly dramatic, but it is also what makes you rare—you refuse to lie to your own soul.",
+        },
+        macbeth: {
+          name: "Macbeth",
+          tagline: "An executor ignited by ambition.",
+          desc: "You have strong drive and execution once you commit to a goal. Pressure doesn’t scare you; it often unlocks your potential. You understand that power always comes with a cost, but sometimes forget to pause and look back at the path you’ve taken. With a bit more reflection and a bit less inner turmoil, you can become a dangerously effective agent of change.",
+        },
+        viola: {
+          name: "Viola (Twelfth Night)",
+          tagline: "A gentle and witty survival artist.",
+          desc: "You are empathetic and highly adaptable, good at finding less harmful paths through complex situations. You are willing to shift roles and perspectives to protect or comfort others, even if it means sacrificing some of your own comfort. You have your own inner code but don’t always announce it loudly. You are a soft but persistent force, nudging the world toward kindness.",
+        },
+        falstaff: {
+          name: "Falstaff",
+          tagline: "The one who turns life into improv comedy.",
+          desc: "You use humor and self-mockery to dissolve tension and seriousness, saying what others don’t dare to say—but with a grin. You’re skeptical of rigid seriousness and care more about whether people in front of you can breathe a little easier. Some may see you as frivolous, yet you know better than most how heavy life can be. You’re the loudest at the feast and the most awake after everyone leaves.",
+        },
+      },
+    };
+
+    /* ---------- 元素获取 ---------- */
+
+    const startScreen = document.getElementById("start-screen");
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultScreen = document.getElementById("result-screen");
+
+    const titleStartEl = document.getElementById("title-start");
+    const subtitleStartEl = document.getElementById("subtitle-start");
+    const startIntroEl = document.getElementById("start-intro");
+    const modeTitleEl = document.getElementById("mode-title");
+    const modeAllEl = document.getElementById("mode-all");
+    const modeTragedyEl = document.getElementById("mode-tragedy");
+    const modeComedyEl = document.getElementById("mode-comedy");
+    const startBtn = document.getElementById("start-btn");
+    const startFooterEl = document.getElementById("start-footer");
+
+    const titleQuizEl = document.getElementById("title-quiz");
+    const subtitleQuizEl = document.getElementById("subtitle-quiz");
+    const questionCounterEl = document.getElementById("question-counter");
+    const questionTextEl = document.getElementById("question-text");
+    const optionsListEl = document.getElementById("options-list");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+
+    const titleResultMainEl = document.getElementById("title-result-main");
+    const resultNameEl = document.getElementById("result-name");
+    const resultTaglineEl = document.getElementById("result-tagline");
+    const resultDescEl = document.getElementById("result-desc");
+    const resultNoteEl = document.getElementById("result-note");
+    const restartBtn = document.getElementById("restart-btn");
+    const backHomeBtn = document.getElementById("back-home-btn");
+
+    const langToggleBtn = document.getElementById("lang-toggle");
+    const musicToggleBtn = document.getElementById("music-toggle");
+    const musicLabelEl = document.getElementById("music-label");
+    const bgmEl = document.getElementById("bgm");
+
+    const modeChips = document.querySelectorAll(".mode-chip");
+
+    /* ---------- 状态 & 渲染 ---------- */
+
+    let questions = questionsByLang[currentLang];
+    let currentQuestion = 0;
+    let answers = new Array(questions.length).fill(null);
+
+    function applyLanguage() {
+      const t = texts[currentLang];
+
+      titleStartEl.textContent = t.title;
+      subtitleStartEl.textContent = t.subtitleStart;
+      startIntroEl.textContent = t.intro;
+      modeTitleEl.textContent = t.modeTitle;
+      modeAllEl.textContent = t.modeAll;
+      modeTragedyEl.textContent = t.modeTragedy;
+      modeComedyEl.textContent = t.modeComedy;
+      startBtn.textContent = t.startBtn;
+      startFooterEl.textContent = t.startFooter;
+
+      titleQuizEl.textContent = t.title;
+      subtitleQuizEl.textContent = t.quizSubtitle;
+      prevBtn.textContent = t.prev;
+      nextBtn.textContent =
+        currentQuestion === questions.length - 1 ? t.viewResult : t.next;
+
+      titleResultMainEl.textContent = t.resultMainTitle;
+      resultNoteEl.textContent = t.resultNote;
+      restartBtn.textContent = t.restart;
+      backHomeBtn.textContent = t.backHome;
+
+      // 重新加载题目和结果文本
+      questions = questionsByLang[currentLang];
+      if (answers.length !== questions.length) {
+        answers = new Array(questions.length).fill(null);
+        currentQuestion = 0;
+      }
+      // 根据当前语言重绘题目或结果
+      if (quizScreen.classList.contains("active")) {
+        renderQuestion();
+      } else if (resultScreen.classList.contains("active")) {
+        // 重新渲染结果文案
+        showResult(false); // 不重新计算，只重绘
+      }
+    }
+
+    function renderQuestion() {
+      const t = texts[currentLang];
+      const q = questions[currentQuestion];
+
+      questionCounterEl.textContent = t.questionCounter(
+        currentQuestion + 1,
+        questions.length
+      );
+      questionTextEl.textContent = q.text;
+
+      optionsListEl.innerHTML = "";
+      q.options.forEach((opt) => {
+        const li = document.createElement("li");
+        li.className = "option-item";
+
+        const label = document.createElement("label");
+        label.className = "option-label";
+
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = "option";
+        input.value = opt.type;
+        input.className = "option-input";
+
+        if (answers[currentQuestion] === opt.type) {
+          input.checked = true;
+        }
+
+        const span = document.createElement("span");
+        span.textContent = opt.text;
+
+        label.appendChild(input);
+        label.appendChild(span);
+        li.appendChild(label);
+        optionsListEl.appendChild(li);
+      });
+
+      prevBtn.disabled = currentQuestion === 0;
+      nextBtn.textContent =
+        currentQuestion === questions.length - 1 ? t.viewResult : t.next;
+    }
+
+    function getSelectedOption() {
+      const selected = document.querySelector('input[name="option"]:checked');
+      return selected ? selected.value : null;
+    }
+
+    function allowedTypesForMode() {
+      if (currentMode === "tragedy") return ["hamlet", "macbeth"];
+      if (currentMode === "comedy") return ["viola", "falstaff"];
+      return ["hamlet", "macbeth", "viola", "falstaff"];
+    }
+
+    function showResult(recompute = true) {
+      const t = texts[currentLang];
+      const profiles = resultProfilesByLang[currentLang];
+      const allowed = allowedTypesForMode();
+
+      let finalType = "hamlet";
+
+      if (recompute) {
+        const score = { hamlet: 0, macbeth: 0, viola: 0, falstaff: 0 };
+        answers.forEach((type) => {
+          if (type && score.hasOwnProperty(type)) {
+            score[type] += 1;
+          }
+        });
+
+        let bestScore = -1;
+        for (const [type, s] of Object.entries(score)) {
+          if (!allowed.includes(type)) continue;
+          if (s > bestScore) {
+            bestScore = s;
+            finalType = type;
+          }
+        }
+      }
+
+      const profile = profiles[finalType];
+      resultNameEl.textContent = profile.name;
+      resultTaglineEl.textContent = profile.tagline;
+      resultDescEl.textContent = profile.desc;
+
+      // 切换屏幕：Quiz -> Result
+      quizScreen.classList.remove("active");
+      resultScreen.classList.add("active");
+    }
+
+    /* ---------- 屏幕切换 ---------- */
+
+    function goToScreen(screenName) {
+      [startScreen, quizScreen, resultScreen].forEach((s) =>
+        s.classList.remove("active")
+      );
+      if (screenName === "start") startScreen.classList.add("active");
+      if (screenName === "quiz") quizScreen.classList.add("active");
+      if (screenName === "result") resultScreen.classList.add("active");
+    }
+
+    /* ---------- 事件绑定 ---------- */
+
+    // 开始按钮
+    startBtn.addEventListener("click", () => {
+      // 初始化题目
+      questions = questionsByLang[currentLang];
+      answers = new Array(questions.length).fill(null);
+      currentQuestion = 0;
+      renderQuestion();
+      goToScreen("quiz");
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (currentQuestion > 0) {
+        currentQuestion -= 1;
+        renderQuestion();
+      }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      const t = texts[currentLang];
+      const selected = getSelectedOption();
+      if (!selected) {
+        alert(t.selectAlert);
+        return;
+      }
+      answers[currentQuestion] = selected;
+
+      if (currentQuestion === questions.length - 1) {
+        showResult(true);
+      } else {
+        currentQuestion += 1;
+        renderQuestion();
+      }
+    });
+
+    restartBtn.addEventListener("click", () => {
+      answers = new Array(questions.length).fill(null);
+      currentQuestion = 0;
+      renderQuestion();
+      goToScreen("quiz");
+    });
+
+    backHomeBtn.addEventListener("click", () => {
+      goToScreen("start");
+    });
+
+    // 范围选择 chip
+    modeChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        modeChips.forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        currentMode = chip.dataset.mode;
+      });
+    });
+
+    // 语言切换按钮
+    langToggleBtn.addEventListener("click", () => {
+      currentLang = currentLang === "zh" ? "en" : "zh";
+      langToggleBtn.classList.toggle("pill-btn-active");
+      applyLanguage();
+    });
+
+    // 音乐开关
+    let musicOn = false;
+    musicToggleBtn.addEventListener("click", async () => {
+      if (!musicOn) {
+        try {
+          await bgmEl.play();
+          musicOn = true;
+          musicToggleBtn.classList.add("pill-btn-active");
+          musicLabelEl.textContent = "BGM On";
+        } catch (e) {
+          console.log("Autoplay blocked:", e);
+        }
+      } else {
+        bgmEl.pause();
+        musicOn = false;
+        musicToggleBtn.classList.remove("pill-btn-active");
+        musicLabelEl.textContent = "BGM Off";
+      }
+    });
+
+    // 初始化一次语言文本
+    applyLanguage();
+  </script>
+</body>
+</html>
